@@ -40,8 +40,10 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
@@ -62,6 +64,7 @@ internal fun CameraScreen(
         activity,
         Manifest.permission.CAMERA,
     )
+
     val isLocationPermissionGranted = ContextCompat.checkSelfPermission(
         context,
         Manifest.permission.ACCESS_FINE_LOCATION,
@@ -70,6 +73,11 @@ internal fun CameraScreen(
                 context,
                 Manifest.permission.ACCESS_COARSE_LOCATION,
             ) == PackageManager.PERMISSION_GRANTED
+
+    val isFineLocationPermissionGranted = ContextCompat.checkSelfPermission(
+        context,
+        Manifest.permission.ACCESS_FINE_LOCATION,
+    ) == PackageManager.PERMISSION_GRANTED
 
     var cameraPermissionState by remember {
         mutableStateOf(
@@ -118,6 +126,10 @@ internal fun CameraScreen(
     val locationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) {}
+
+    val currentLocation =
+        if (isFineLocationPermissionGranted) viewModel.latestLocation.collectAsStateWithLifecycle()
+        else null
 
     LaunchedEffect(capturePulse) {
         if (capturePulse != 0) {
@@ -224,6 +236,7 @@ internal fun CameraScreen(
             )
         },
         controlsRotation = controlsRotation,
+        accuracy = currentLocation?.value?.accuracyMeters?.roundToInt() ?: 0,
         modifier = modifier,
         showShutterOverlay = showShutterOverlay,
     )

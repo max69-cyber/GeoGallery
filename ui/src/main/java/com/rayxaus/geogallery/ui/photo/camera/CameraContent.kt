@@ -75,6 +75,7 @@ internal fun CameraContent(
     cameraPreview: @Composable (modifier: Modifier) -> Unit,
     controlsRotation: Float,
     showShutterOverlay: Boolean,
+    accuracy: Int,
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -256,7 +257,7 @@ internal fun CameraContent(
                     // 1: current places pill
                     CurrentPlacePill(
                         placeName = "NEW PLACE",
-                        accuracy = 10,
+                        accuracy = accuracy,
                     )
                     // 2: bar with a target place, a shutter button, and a flip btn for camera
                     CameraBottomBar(
@@ -539,6 +540,7 @@ private fun CameraContentGrantedStatePreview() {
             cameraPreview = {},
             controlsRotation = 0f,
             showShutterOverlay = false,
+            accuracy = 0,
         )
     }
 }
@@ -563,6 +565,7 @@ private fun CameraContentRequestableStatePreview() {
             cameraPreview = {},
             controlsRotation = 0f,
             showShutterOverlay = false,
+            accuracy = 0,
         )
     }
 }
@@ -587,6 +590,7 @@ private fun CameraContentNeedsRationaleStatePreview() {
             cameraPreview = {},
             controlsRotation = 0f,
             showShutterOverlay = false,
+            accuracy = 0,
         )
     }
 }
@@ -611,6 +615,7 @@ private fun CameraContentSettingsRequiredStatePreview() {
             cameraPreview = {},
             controlsRotation = 0f,
             showShutterOverlay = false,
+            accuracy = 0,
         )
     }
 }
