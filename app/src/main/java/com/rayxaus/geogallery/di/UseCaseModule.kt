@@ -2,8 +2,11 @@ package com.rayxaus.geogallery.di
 
 import com.rayxaus.geogallery.domain.common.service.Clock
 import com.rayxaus.geogallery.domain.common.service.IdGenerator
+import com.rayxaus.geogallery.domain.location.service.LocationProvider
 import com.rayxaus.geogallery.domain.photo.repository.PhotoRepository
 import com.rayxaus.geogallery.domain.photo.usecase.CapturePhoto
+import com.rayxaus.geogallery.domain.place.repository.PlaceRepository
+import com.rayxaus.geogallery.domain.place.usecase.MatchPlaceByLocation
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -17,5 +20,11 @@ object UseCaseModule {
         repository: PhotoRepository,
         clock: Clock,
         idGenerator: IdGenerator,
-    ) = CapturePhoto(repository, clock, idGenerator)
+        locationProvider: LocationProvider,
+    ) = CapturePhoto(repository, clock, idGenerator, locationProvider)
+
+    @Provides
+    fun provideMatchPlaceByLocation(
+        repository: PlaceRepository,
+    ) = MatchPlaceByLocation(repository)
 }
