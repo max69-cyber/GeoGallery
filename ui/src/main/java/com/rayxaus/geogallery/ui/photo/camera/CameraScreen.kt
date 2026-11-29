@@ -117,10 +117,7 @@ internal fun CameraScreen(
 
     val locationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
-    ) {
-        viewModel.onShutterClick(photoSource)
-        isAlreadyAskedForLocationPermission = true
-    }
+    ) {}
 
     LaunchedEffect(capturePulse) {
         if (capturePulse != 0) {
@@ -136,6 +133,22 @@ internal fun CameraScreen(
             FlashState.Auto -> ImageCapture.FLASH_MODE_AUTO
             FlashState.On -> ImageCapture.FLASH_MODE_ON
             FlashState.Flashlight -> ImageCapture.FLASH_MODE_OFF
+        }
+    }
+
+    LaunchedEffect(cameraPermissionState) {
+        if (
+            !isAlreadyAskedForLocationPermission &&
+            !isLocationPermissionGranted &&
+            cameraPermissionState == CameraPermissionState.Granted
+        ) {
+            isAlreadyAskedForLocationPermission = true
+            locationLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                    Manifest.permission.ACCESS_FINE_LOCATION
+                )
+            )
         }
     }
 
@@ -201,19 +214,7 @@ internal fun CameraScreen(
         onGridToggle = { isGridVisible = !isGridVisible },
         onBack = onBack,
         onCameraFlip = { isFrontCameraEnabled = !isFrontCameraEnabled },
-        // onShutterClick = { viewModel.onShutterClick(photoSource) },
-        onShutterClick = {
-            if (!isAlreadyAskedForLocationPermission && !isLocationPermissionGranted) {
-                locationLauncher.launch(
-                    arrayOf(
-                        Manifest.permission.ACCESS_COARSE_LOCATION,
-                        Manifest.permission.ACCESS_FINE_LOCATION
-                    )
-                )
-            } else {
-                viewModel.onShutterClick(photoSource)
-            }
-        },
+        onShutterClick = { viewModel.onShutterClick(photoSource) },
         cameraPreview = { modifier ->
             CameraPreview(
                 imageCapture = imageCapture,
