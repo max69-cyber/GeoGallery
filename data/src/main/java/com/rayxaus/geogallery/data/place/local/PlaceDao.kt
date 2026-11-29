@@ -7,7 +7,8 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface PlaceDao {
-    @Query("""
+    @Query(
+        """
         SELECT 
             p.*, 
             (
@@ -25,8 +26,12 @@ interface PlaceDao {
         FROM places AS p 
         WHERE p.deleted_at IS NULL 
         ORDER BY p.updated_at DESC, p.id
-    """)
+    """
+    )
     fun observeAll(): Flow<List<PlaceSummaryRow>>
+
+    @Query("SELECT * FROM places WHERE deleted_at IS NULL")
+    suspend fun getList(): List<PlaceEntity>
 
     @Insert
     suspend fun insert(place: PlaceEntity)

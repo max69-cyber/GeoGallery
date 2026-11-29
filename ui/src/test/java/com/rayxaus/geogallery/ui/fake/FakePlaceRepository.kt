@@ -1,11 +1,13 @@
 package com.rayxaus.geogallery.ui.fake
 
+import com.rayxaus.geogallery.domain.place.model.Place
 import com.rayxaus.geogallery.domain.place.model.PlaceSummary
 import com.rayxaus.geogallery.domain.place.repository.PlaceRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.update
 
 class FakePlaceRepository(
     initialPlaces: List<PlaceSummary> = emptyList(),
@@ -20,6 +22,16 @@ class FakePlaceRepository(
     override fun observePlaceSummaries(): Flow<List<PlaceSummary>> {
         val error = failure ?: return _places.asStateFlow()
         return flow { throw error }
+    }
+
+    override suspend fun getPlacesList(): List<Place> = _places.value.map { it.place }
+
+    override suspend fun addPlace(place: Place) = _places.update {
+        it + PlaceSummary(
+            place = place,
+            photoCount = 0,
+            coverPath = null,
+        )
     }
 
     /** updates repo's internal list of places summaries */

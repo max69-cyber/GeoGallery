@@ -1,7 +1,10 @@
 package com.rayxaus.geogallery.data.place.repository
 
 import com.rayxaus.geogallery.data.place.local.PlaceDao
+import com.rayxaus.geogallery.data.place.mapper.toPlace
+import com.rayxaus.geogallery.data.place.mapper.toPlaceEntity
 import com.rayxaus.geogallery.data.place.mapper.toPlaceSummary
+import com.rayxaus.geogallery.domain.place.model.Place
 import com.rayxaus.geogallery.domain.place.model.PlaceSummary
 import com.rayxaus.geogallery.domain.place.repository.PlaceRepository
 import kotlinx.coroutines.flow.Flow
@@ -13,4 +16,8 @@ class RoomPlaceRepository @Inject constructor(private val placeDao: PlaceDao) : 
         placeDao.observeAll().map { summaryRows ->
             summaryRows.map { summaryRow -> summaryRow.toPlaceSummary() }
         }
+
+    override suspend fun getPlacesList(): List<Place> = placeDao.getList().map { it.toPlace() }
+    
+    override suspend fun addPlace(place: Place) = placeDao.insert(place.toPlaceEntity())
 }
