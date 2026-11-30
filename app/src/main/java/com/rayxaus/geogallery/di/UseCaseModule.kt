@@ -22,7 +22,7 @@ object UseCaseModule {
         idGenerator: IdGenerator,
         locationProvider: LocationProvider,
         matchPlaceUseCase: MatchPlaceByLocation,
-    ) = CapturePhoto(repository, clock, idGenerator, locationProvider, matchPlaceUseCase)
+    ) = CapturePhoto(repository, clock, idGenerator, matchPlaceUseCase)
 
     @Provides
     fun provideMatchPlaceByLocation(

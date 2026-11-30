@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
 import android.os.CancellationSignal
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationListenerCompat
 import androidx.core.location.LocationManagerCompat
@@ -16,11 +17,15 @@ import com.rayxaus.geogallery.domain.location.service.LocationProvider
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 class AndroidLocationProvider(
     private val applicationContext: Context,
@@ -70,34 +75,50 @@ class AndroidLocationProvider(
     }
 
     override fun observeLocation(): Flow<GeoPoint> {
+        val gpsFlow = observeWithProvider(LocationManager.GPS_PROVIDER)
+            .onStart<Location?> { emit(null) }
+        val networkFlow = observeWithProvider(LocationManager.NETWORK_PROVIDER)
+            .onStart<Location?> { emit(null) }
+
+        return combine(gpsFlow, networkFlow) { gps, network ->
+            val nowNanos = SystemClock.elapsedRealtimeNanos()
+
+            val preferredProviderLocation = listOfNotNull(gps, network)
+                .filter { (nowNanos - it.elapsedRealtimeNanos) <= 5.seconds.inWholeNanoseconds }
+                .minByOrNull { it.accuracy }
+
+            preferredProviderLocation?.let {
+                GeoPoint(
+                    latitude = it.latitude,
+                    longitude = it.longitude,
+                    accuracyMeters = it.accuracy
+                )
+            }
+        }.filterNotNull()
+    }
+
+    private fun observeWithProvider(provider: String): Flow<Location> {
         val locationManager =
             applicationContext.getSystemService(
                 LocationManager::class.java
             ) ?: return emptyFlow()
 
         return callbackFlow {
-            val hasGpsProvider = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)
+            val hasProvider = locationManager.isProviderEnabled(provider)
             val hasFineLocationPermission =
                 ContextCompat.checkSelfPermission(
                     applicationContext,
                     Manifest.permission.ACCESS_FINE_LOCATION
                 ) == PackageManager.PERMISSION_GRANTED
 
-
-            if (!hasFineLocationPermission || !hasGpsProvider) {
+            if (!hasFineLocationPermission || !hasProvider) {
                 close()
                 return@callbackFlow
             }
 
             val listener = object : LocationListenerCompat {
                 override fun onLocationChanged(location: Location) {
-                    trySend(
-                        GeoPoint(
-                            longitude = location.longitude,
-                            latitude = location.latitude,
-                            accuracyMeters = if (location.hasAccuracy()) location.accuracy else null,
-                        )
-                    )
+                    trySend(location)
                 }
             }
 
@@ -105,7 +126,7 @@ class AndroidLocationProvider(
             @SuppressLint("MissingPermission")
             LocationManagerCompat.requestLocationUpdates(
                 locationManager,
-                LocationManager.GPS_PROVIDER,
+                provider,
                 LocationRequestCompat.Builder(2000L).build(),
                 ContextCompat.getMainExecutor(applicationContext),
                 listener
