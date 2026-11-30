@@ -127,7 +127,9 @@ class AndroidLocationProvider(
             LocationManagerCompat.requestLocationUpdates(
                 locationManager,
                 provider,
-                LocationRequestCompat.Builder(2000L).build(),
+                LocationRequestCompat.Builder(2000L)
+                    .setQuality(LocationRequestCompat.QUALITY_HIGH_ACCURACY)
+                    .build(),
                 ContextCompat.getMainExecutor(applicationContext),
                 listener
             )
