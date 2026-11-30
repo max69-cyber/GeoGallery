@@ -37,7 +37,7 @@ internal class CameraViewModel @Inject constructor(
         uiState.value = CameraUiState.Working
         viewModelScope.launch {
             try {
-                captureUseCase(photoSource)
+                captureUseCase(photoSource, latestLocation.value)
                 uiState.value = CameraUiState.Idle
             } catch (e: Exception) {
                 // coroutine is canceled. this isnt crash the app, we can throw it further.
