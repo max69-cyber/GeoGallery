@@ -5,5 +5,5 @@ import kotlinx.coroutines.flow.Flow
 
 interface LocationProvider {
     suspend fun getCurrentLocation(): GeoPoint?
-    fun observeLocation(): Flow<GeoPoint>
+    fun observeLocation(): Flow<GeoPoint?>
 }

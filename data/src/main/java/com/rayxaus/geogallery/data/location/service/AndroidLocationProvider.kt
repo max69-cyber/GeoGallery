@@ -14,13 +14,15 @@ import androidx.core.location.LocationManagerCompat
 import androidx.core.location.LocationRequestCompat
 import com.rayxaus.geogallery.domain.location.model.GeoPoint
 import com.rayxaus.geogallery.domain.location.service.LocationProvider
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
@@ -30,6 +32,7 @@ import kotlin.time.Duration.Companion.seconds
 class AndroidLocationProvider(
     private val applicationContext: Context,
 ) : LocationProvider {
+    // TODO: if method will be used in future, add network provider
     override suspend fun getCurrentLocation(): GeoPoint? {
         val locationManager =
             applicationContext.getSystemService(
@@ -74,7 +77,9 @@ class AndroidLocationProvider(
         }
     }
 
-    override fun observeLocation(): Flow<GeoPoint> {
+    // TODO: needs refactoring for JVM testing
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeLocation(): Flow<GeoPoint?> {
         val gpsFlow = observeWithProvider(LocationManager.GPS_PROVIDER)
             .onStart<Location?> { emit(null) }
         val networkFlow = observeWithProvider(LocationManager.NETWORK_PROVIDER)
@@ -83,18 +88,29 @@ class AndroidLocationProvider(
         return combine(gpsFlow, networkFlow) { gps, network ->
             val nowNanos = SystemClock.elapsedRealtimeNanos()
 
+            //Log.d("LocationUpdate", "GPS: ${gps?.accuracy}, NETWORK: ${network?.accuracy}")
+
             val preferredProviderLocation = listOfNotNull(gps, network)
-                .filter { (nowNanos - it.elapsedRealtimeNanos) <= 5.seconds.inWholeNanoseconds }
-                .minByOrNull { it.accuracy }
+                .filter { nowNanos - it.elapsedRealtimeNanos <= 30.seconds.inWholeNanoseconds }
+                .minWithOrNull(
+                    compareBy<Location> { nowNanos - it.elapsedRealtimeNanos > 5.seconds.inWholeNanoseconds }
+                        .thenBy { if (it.hasAccuracy()) it.accuracy else Float.MAX_VALUE }
+                )
+
+            //Log.d("LocationUpdate", "RESULT: ${preferredProviderLocation?.accuracy}")
 
             preferredProviderLocation?.let {
                 GeoPoint(
                     latitude = it.latitude,
                     longitude = it.longitude,
-                    accuracyMeters = it.accuracy
+                    accuracyMeters = if (it.hasAccuracy()) it.accuracy else null
                 )
             }
-        }.filterNotNull()
+        }.transformLatest {
+            emit(it)
+            delay(30.seconds)
+            emit(null)
+        }
     }
 
     private fun observeWithProvider(provider: String): Flow<Location> {
