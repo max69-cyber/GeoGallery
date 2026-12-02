@@ -6,6 +6,7 @@ import com.rayxaus.geogallery.domain.location.model.GeoPoint
 import com.rayxaus.geogallery.domain.place.model.Place
 import com.rayxaus.geogallery.domain.place.repository.PlaceRepository
 import com.rayxaus.geogallery.domain.place.service.PlaceMatcher
+import com.rayxaus.geogallery.domain.place.service.PlaceResolver
 
 sealed interface PlaceResolution {
     data class Matched(val place: Place) : PlaceResolution
@@ -15,6 +16,7 @@ sealed interface PlaceResolution {
 
 class MatchPlaceByLocation(
     private val repository: PlaceRepository,
+    private val placeResolver: PlaceResolver,
     private val clock: Clock,
     private val idGen: IdGenerator,
 ) {

@@ -14,7 +14,6 @@ class CapturePhoto(
     private val repository: PhotoRepository,
     private val clock: Clock,
     private val idGen: IdGenerator,
-    // private val locationProvider: LocationProvider,
     private val matchPlaceUseCase: MatchPlaceByLocation,
 ) {
     suspend operator fun invoke(photoSource: PhotoSource, currentLocation: GeoPoint?) {
@@ -22,13 +21,7 @@ class CapturePhoto(
         val now = clock.getCurrentTime()
 
         coroutineScope {
-            // getCurrentLocation and acquire will wait for result at same time
-            // val locationDeferred = async { locationProvider.getCurrentLocation() }
             val path = photoSource.acquire(id)
-
-            // gather the location only if acquire is successfully completed
-            // val currentLocation = locationDeferred.await()
-
             val resolution = matchPlaceUseCase(currentLocation)
 
             val photo = Photo(
