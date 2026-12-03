@@ -5,7 +5,7 @@ import com.rayxaus.geogallery.domain.common.service.IdGenerator
 import com.rayxaus.geogallery.domain.location.model.GeoPoint
 import com.rayxaus.geogallery.domain.place.model.Place
 import com.rayxaus.geogallery.domain.place.repository.PlaceRepository
-import com.rayxaus.geogallery.domain.place.service.PlaceMatcher
+import com.rayxaus.geogallery.domain.place.service.PlaceMatch
 import com.rayxaus.geogallery.domain.place.service.PlaceResolver
 
 sealed interface PlaceResolution {
@@ -20,24 +20,24 @@ class MatchPlaceByLocation(
     private val clock: Clock,
     private val idGen: IdGenerator,
 ) {
-    private val placeMatcher = PlaceMatcher()
-
     suspend operator fun invoke(location: GeoPoint?): PlaceResolution {
-        if (location?.accuracyMeters == null || location.accuracyMeters > 30f) return PlaceResolution.Failed
-
         val places = repository.getPlacesList()
-        val matchedPlace = placeMatcher.getPlaceByGeoPoint(location, places)
 
-        if (matchedPlace != null) return PlaceResolution.Matched(matchedPlace)
+        return when (val placeMatch = placeResolver(location, places)) {
+            is PlaceMatch.Matched -> PlaceResolution.Matched(placeMatch.place)
+            PlaceMatch.NoLocation, is PlaceMatch.TooInaccurate -> PlaceResolution.Failed
+            is PlaceMatch.Unmatched -> {
+                val now = clock.getCurrentTime()
 
-        val now = clock.getCurrentTime()
-        val newPlace = Place(
-            id = idGen.generateId(),
-            centerPoint = location,
-            createdAt = now,
-            updatedAt = now,
-        )
-
-        return PlaceResolution.New(newPlace)
+                PlaceResolution.New(
+                    Place(
+                        id = idGen.generateId(),
+                        centerPoint = placeMatch.location,
+                        createdAt = now,
+                        updatedAt = now,
+                    )
+                )
+            }
+        }
     }
 }
