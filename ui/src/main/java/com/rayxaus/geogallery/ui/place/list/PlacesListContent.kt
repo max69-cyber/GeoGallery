@@ -252,8 +252,9 @@ internal fun PlacesListContent(
                                             ) {
                                                 Text(
                                                     text = getPlaceDisplayName(
-                                                        summary.place,
-                                                        locale
+                                                        name = summary.place.name,
+                                                        createdAt = summary.place.createdAt,
+                                                        locale = locale,
                                                     ),
                                                     style = MaterialTheme.typography.titleMedium,
                                                     maxLines = 2,

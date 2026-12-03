@@ -43,7 +43,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
@@ -73,11 +72,6 @@ internal fun CameraScreen(
                 context,
                 Manifest.permission.ACCESS_COARSE_LOCATION,
             ) == PackageManager.PERMISSION_GRANTED
-
-    val isFineLocationPermissionGranted = ContextCompat.checkSelfPermission(
-        context,
-        Manifest.permission.ACCESS_FINE_LOCATION,
-    ) == PackageManager.PERMISSION_GRANTED
 
     var cameraPermissionState by remember {
         mutableStateOf(
@@ -127,9 +121,8 @@ internal fun CameraScreen(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) {}
 
-    val currentLocation =
-        if (isFineLocationPermissionGranted) viewModel.latestLocation.collectAsStateWithLifecycle()
-        else null
+    val placeUiState = viewModel.currentPlaceUiState.collectAsStateWithLifecycle()
+
 
     LaunchedEffect(capturePulse) {
         if (capturePulse != 0) {
@@ -216,6 +209,7 @@ internal fun CameraScreen(
 
     CameraContent(
         uiState = viewModel.uiState.value,
+        placeUiState = placeUiState.value,
         onErrorDismiss = viewModel::onErrorDismiss,
         permissionState = cameraPermissionState,
         flashState = flashState,
@@ -236,7 +230,6 @@ internal fun CameraScreen(
             )
         },
         controlsRotation = controlsRotation,
-        accuracy = currentLocation?.value?.accuracyMeters?.roundToInt() ?: 0,
         modifier = modifier,
         showShutterOverlay = showShutterOverlay,
     )

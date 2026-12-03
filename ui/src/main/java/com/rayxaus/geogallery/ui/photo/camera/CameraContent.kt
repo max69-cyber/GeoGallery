@@ -43,6 +43,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -50,10 +51,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.rayxaus.geogallery.domain.place.model.PlaceSummary
 import com.rayxaus.geogallery.ui.R
+import com.rayxaus.geogallery.ui.place.getPlaceDisplayName
 import com.rayxaus.geogallery.ui.theme.GeoGalleryTheme
 import com.rayxaus.geogallery.ui.theme.Red
 
@@ -61,6 +64,7 @@ import com.rayxaus.geogallery.ui.theme.Red
 @Composable
 internal fun CameraContent(
     uiState: CameraUiState,
+    placeUiState: CameraPlaceUiState,
     onErrorDismiss: () -> Unit,
     permissionState: CameraPermissionState,
     flashState: FlashState,
@@ -75,9 +79,10 @@ internal fun CameraContent(
     cameraPreview: @Composable (modifier: Modifier) -> Unit,
     controlsRotation: Float,
     showShutterOverlay: Boolean,
-    accuracy: Int,
     modifier: Modifier = Modifier,
 ) {
+    val locale = LocalConfiguration.current.locales[0]
+
     val snackbarHostState = remember { SnackbarHostState() }
 
     val isCameraAvailable = permissionState == CameraPermissionState.Granted
@@ -255,10 +260,36 @@ internal fun CameraContent(
                 ) {
                     // bottom bar with 2 layers:
                     // 1: current places pill
-                    CurrentPlacePill(
-                        placeName = "NEW PLACE",
-                        accuracy = accuracy,
-                    )
+                    when (placeUiState) {
+                        is CameraPlaceUiState.Matched -> CurrentPlacePill(
+                            label = getPlaceDisplayName(
+                                placeUiState.place.name,
+                                placeUiState.place.createdAt,
+                                locale = locale,
+                            ),
+                            accuracy = placeUiState.accuracyMeters,
+                            isLive = true,
+                        )
+
+                        is CameraPlaceUiState.New -> CurrentPlacePill(
+                            label = "NEW PLACE",
+                            accuracy = placeUiState.accuracyMeters,
+                            isLive = true,
+                        )
+
+                        CameraPlaceUiState.NoLocation -> CurrentPlacePill(
+                            label = "NO LOCATION",
+                            accuracy = null,
+                            isLive = false,
+                        )
+
+                        is CameraPlaceUiState.Unresolved -> CurrentPlacePill(
+                            label = "TOO IMPRECISE",
+                            accuracy = placeUiState.accuracyMeters,
+                            isLive = false,
+                        )
+                    }
+
                     // 2: bar with a target place, a shutter button, and a flip btn for camera
                     CameraBottomBar(
                         targetPlaceSummary = null,
@@ -372,8 +403,9 @@ private fun CameraAccessPrompt(
 
 @Composable
 private fun CurrentPlacePill(
-    placeName: String,
-    accuracy: Int,
+    label: String,
+    accuracy: Int?,
+    isLive: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -390,26 +422,31 @@ private fun CurrentPlacePill(
         Box(
             modifier = Modifier
                 .size(8.dp)
-                .background(Red, CircleShape)
+                .background(
+                    color = if (isLive) Red else MaterialTheme.colorScheme.onSurfaceVariant,
+                    shape = CircleShape,
+                )
         )
         Text(
-            text = placeName,
+            text = label,
             color = MaterialTheme.colorScheme.onBackground,
             style = MaterialTheme.typography.bodyMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false)
         )
-        Text(
-            text = "·",
-            color = MaterialTheme.colorScheme.onBackground,
-            style = MaterialTheme.typography.bodyMedium
-        )
-        Text(
-            text = "±$accuracy m",
-            color = MaterialTheme.colorScheme.onBackground,
-            style = MaterialTheme.typography.bodyMedium
-        )
+        if (accuracy != null) {
+            Text(
+                text = "·",
+                color = MaterialTheme.colorScheme.onBackground,
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Text(
+                text = "±$accuracy m",
+                color = MaterialTheme.colorScheme.onBackground,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
     }
 }
 
@@ -526,6 +563,7 @@ private fun CameraContentGrantedStatePreview() {
     GeoGalleryTheme {
         CameraContent(
             uiState = CameraUiState.Working,
+            placeUiState = CameraPlaceUiState.NoLocation,
             onErrorDismiss = {},
             permissionState = CameraPermissionState.Granted,
             flashState = FlashState.On,
@@ -540,7 +578,6 @@ private fun CameraContentGrantedStatePreview() {
             cameraPreview = {},
             controlsRotation = 0f,
             showShutterOverlay = false,
-            accuracy = 0,
         )
     }
 }
@@ -551,6 +588,7 @@ private fun CameraContentRequestableStatePreview() {
     GeoGalleryTheme {
         CameraContent(
             uiState = CameraUiState.Idle,
+            placeUiState = CameraPlaceUiState.NoLocation,
             onErrorDismiss = {},
             permissionState = CameraPermissionState.Requestable,
             flashState = FlashState.On,
@@ -565,7 +603,6 @@ private fun CameraContentRequestableStatePreview() {
             cameraPreview = {},
             controlsRotation = 0f,
             showShutterOverlay = false,
-            accuracy = 0,
         )
     }
 }
@@ -576,6 +613,7 @@ private fun CameraContentNeedsRationaleStatePreview() {
     GeoGalleryTheme {
         CameraContent(
             uiState = CameraUiState.Idle,
+            placeUiState = CameraPlaceUiState.NoLocation,
             onErrorDismiss = {},
             permissionState = CameraPermissionState.NeedsRationale,
             flashState = FlashState.On,
@@ -590,7 +628,6 @@ private fun CameraContentNeedsRationaleStatePreview() {
             cameraPreview = {},
             controlsRotation = 0f,
             showShutterOverlay = false,
-            accuracy = 0,
         )
     }
 }
@@ -601,6 +638,7 @@ private fun CameraContentSettingsRequiredStatePreview() {
     GeoGalleryTheme {
         CameraContent(
             uiState = CameraUiState.Idle,
+            placeUiState = CameraPlaceUiState.NoLocation,
             onErrorDismiss = {},
             permissionState = CameraPermissionState.SettingsRequired,
             flashState = FlashState.On,
@@ -615,7 +653,96 @@ private fun CameraContentSettingsRequiredStatePreview() {
             cameraPreview = {},
             controlsRotation = 0f,
             showShutterOverlay = false,
-            accuracy = 0,
         )
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun CurrentPlacePillMatchedPreview() {
+    GeoGalleryTheme {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            CurrentPlacePill(
+                label = "Kazan Kremlin",
+                accuracy = 9,
+                isLive = true,
+                modifier = Modifier.padding(16.dp),
+            )
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun CurrentPlacePillUnnamedPlacePreview() {
+    GeoGalleryTheme {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            CurrentPlacePill(
+                label = "New place · May 12",
+                accuracy = 12,
+                isLive = true,
+                modifier = Modifier.padding(16.dp),
+            )
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun CurrentPlacePillNewPlacePreview() {
+    GeoGalleryTheme {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            CurrentPlacePill(
+                label = "NEW PLACE",
+                accuracy = 12,
+                isLive = true,
+                modifier = Modifier.padding(16.dp),
+            )
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun CurrentPlacePillUnresolvedPreview() {
+    GeoGalleryTheme {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            CurrentPlacePill(
+                label = "TOO IMPRECISE",
+                accuracy = 45,
+                isLive = false,
+                modifier = Modifier.padding(16.dp),
+            )
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun CurrentPlacePillNoLocationPreview() {
+    GeoGalleryTheme {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            CurrentPlacePill(
+                label = "NO LOCATION",
+                accuracy = null,
+                isLive = false,
+                modifier = Modifier.padding(16.dp),
+            )
+        }
+    }
+}
+
+@Preview(fontScale = 2f)
+@Composable
+private fun CurrentPlacePillLongNamePreview() {
+    GeoGalleryTheme {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            CurrentPlacePill(
+                label = "Bolshaya Sadovaya street 12, courtyard of an apartment building",
+                accuracy = 45,
+                isLive = true,
+                modifier = Modifier.padding(16.dp),
+            )
+        }
     }
 }
