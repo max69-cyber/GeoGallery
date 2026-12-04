@@ -27,8 +27,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,12 +56,13 @@ import java.io.File
 @Composable
 internal fun PlacesListContent(
     uiState: PlacesListUiState,
+    activeTab: MainTab,
+    onTabSelected: (target: MainTab) -> Unit,
     onCameraClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val layoutDirection = LocalLayoutDirection.current
-    val activeTab = remember { mutableStateOf(MainTab.Places) }
 
     val locale = LocalConfiguration.current.locales[0]
     val context = LocalContext.current
@@ -93,8 +92,8 @@ internal fun PlacesListContent(
             bottomBar = {
                 if (!isLandscape) {
                     NavigationBar(
-                        activeTab = activeTab.value,
-                        onTabSelected = { newValue -> activeTab.value = newValue },
+                        activeTab = activeTab,
+                        onTabSelected = onTabSelected,
                         onCameraClick = onCameraClick,
                         orientation = BottomBarOrientation.Horizontal,
                     )
@@ -284,8 +283,8 @@ internal fun PlacesListContent(
         }
         if (isLandscape) {
             NavigationBar(
-                activeTab = activeTab.value,
-                onTabSelected = { newValue -> activeTab.value = newValue },
+                activeTab = activeTab,
+                onTabSelected = onTabSelected,
                 onCameraClick = onCameraClick,
                 orientation = BottomBarOrientation.Vertical
             )
@@ -300,6 +299,8 @@ private fun PlacesListContentSuccessPreview() {
     GeoGalleryTheme {
         PlacesListContent(
             uiState = PlacesListUiState.Success(manyPlacesMock),
+            activeTab = MainTab.Places,
+            onTabSelected = {},
             onCameraClick = {},
         )
     }
@@ -311,6 +312,8 @@ private fun PlacesListContentSuccessEmptyListPreview() {
     GeoGalleryTheme {
         PlacesListContent(
             uiState = PlacesListUiState.Success(emptyList()),
+            activeTab = MainTab.Places,
+            onTabSelected = {},
             onCameraClick = {},
         )
     }
@@ -322,6 +325,8 @@ private fun PlacesListContentErrorPreview() {
     GeoGalleryTheme {
         PlacesListContent(
             uiState = PlacesListUiState.Error,
+            activeTab = MainTab.Places,
+            onTabSelected = {},
             onCameraClick = {},
         )
     }
@@ -333,6 +338,8 @@ private fun PlacesListContentLoadingPreview() {
     GeoGalleryTheme {
         PlacesListContent(
             uiState = PlacesListUiState.Loading,
+            activeTab = MainTab.Places,
+            onTabSelected = {},
             onCameraClick = {},
         )
     }

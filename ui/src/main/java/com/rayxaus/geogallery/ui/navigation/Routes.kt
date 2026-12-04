@@ -7,3 +7,6 @@ internal data object PlacesRoute
 
 @Serializable
 internal data object CameraRoute
+
+@Serializable
+internal data object PhotosRoute

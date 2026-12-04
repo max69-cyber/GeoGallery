@@ -12,8 +12,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.rayxaus.geogallery.ui.navigation.CameraRoute
+import com.rayxaus.geogallery.ui.navigation.MainTab
+import com.rayxaus.geogallery.ui.navigation.PhotosRoute
 import com.rayxaus.geogallery.ui.navigation.PlacesRoute
 import com.rayxaus.geogallery.ui.photo.camera.CameraScreen
+import com.rayxaus.geogallery.ui.photo.list.PhotosListScreen
 import com.rayxaus.geogallery.ui.place.list.PlacesListScreen
 
 @SuppressLint("SourceLockedOrientationActivity")
@@ -35,13 +38,45 @@ fun GeoGalleryApp() {
         }
     }
 
+    val activeTab = when {
+        entry?.destination?.hasRoute<PlacesRoute>() == true -> MainTab.Places
+        entry?.destination?.hasRoute<PhotosRoute>() == true -> MainTab.Photos
+        else -> MainTab.Places
+    }
+
+    val onTabSelected: (MainTab) -> Unit = { tab ->
+        when (tab) {
+            MainTab.Places -> navController.navigate(PlacesRoute) {
+                popUpTo<PlacesRoute> { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+
+            MainTab.Photos -> navController.navigate(PhotosRoute) {
+                popUpTo<PlacesRoute> { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+
+            MainTab.Map -> Unit
+        }
+    }
+
     NavHost(
         navController = navController,
         startDestination = PlacesRoute,
     ) {
         composable<PlacesRoute> {
             PlacesListScreen(
-                onCameraClick = { navController.navigate(CameraRoute) }
+                activeTab = activeTab,
+                onTabSelected = onTabSelected,
+                onCameraClick = { navController.navigate(CameraRoute) },
+            )
+        }
+        composable<PhotosRoute> {
+            PhotosListScreen(
+                activeTab = activeTab,
+                onTabSelected = onTabSelected,
             )
         }
         composable<CameraRoute> {
