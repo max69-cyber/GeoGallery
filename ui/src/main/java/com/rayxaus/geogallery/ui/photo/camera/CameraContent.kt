@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -34,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -43,7 +45,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -53,12 +59,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import com.rayxaus.geogallery.domain.place.model.PlaceSummary
+import coil3.compose.AsyncImage
 import com.rayxaus.geogallery.ui.R
 import com.rayxaus.geogallery.ui.place.getPlaceDisplayName
 import com.rayxaus.geogallery.ui.theme.GeoGalleryTheme
 import com.rayxaus.geogallery.ui.theme.Red
+import java.io.File
+import java.time.Instant
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -292,7 +301,7 @@ internal fun CameraContent(
 
                     // 2: bar with a target place, a shutter button, and a flip btn for camera
                     CameraBottomBar(
-                        targetPlaceSummary = null,
+                        placeUiState = placeUiState,
                         onTargetPlaceClick = {},
                         onShutterClick = onShutterClick,
                         onFlipClick = onCameraFlip,
@@ -452,7 +461,7 @@ private fun CurrentPlacePill(
 
 @Composable
 private fun CameraBottomBar(
-    targetPlaceSummary: PlaceSummary?,
+    placeUiState: CameraPlaceUiState,
     onTargetPlaceClick: () -> Unit,
     onShutterClick: () -> Unit,
     onFlipClick: () -> Unit,
@@ -460,6 +469,9 @@ private fun CameraBottomBar(
     isButtonsDisabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0]
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
@@ -470,25 +482,126 @@ private fun CameraBottomBar(
             contentAlignment = Alignment.Center,
             modifier = Modifier.weight(1f)
         ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(54.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .alpha(if (targetPlaceSummary != null && !isButtonsDisabled) 1f else 0.4f)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .clickable(
-                        onClick = onTargetPlaceClick,
-                        role = Role.Button,
-                        enabled = targetPlaceSummary != null && !isButtonsDisabled,
+            val isTargetEnabled = placeUiState is CameraPlaceUiState.Matched && !isButtonsDisabled
+
+            val targetPlaceContentDescription = when (placeUiState) {
+                is CameraPlaceUiState.Matched -> {
+                    val placeName = getPlaceDisplayName(
+                        name = placeUiState.place.name,
+                        createdAt = placeUiState.place.createdAt,
+                        locale = locale
                     )
+                    "Open $placeName"
+                }
+
+                is CameraPlaceUiState.New -> "New place"
+                is CameraPlaceUiState.Unresolved, CameraPlaceUiState.NoLocation -> "No place"
+            }
+
+            Box(
+                modifier = Modifier
+                    .size(70.dp)
+                    .alpha(if (isTargetEnabled) 1f else 0.4f)
+                    .rotate(controlsRotation)
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_new_location),
-                    contentDescription = "Target place",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.rotate(controlsRotation)
-                )
+                Box(
+                    modifier = Modifier
+                        .size(54.dp)
+                        .align(Alignment.Center)
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .matchParentSize()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .clickable(
+                                onClick = onTargetPlaceClick,
+                                role = Role.Button,
+                                enabled = isTargetEnabled,
+                            )
+                            .semantics(mergeDescendants = true) {
+                                contentDescription = targetPlaceContentDescription
+                            },
+                    ) {
+                        when (placeUiState) {
+                            is CameraPlaceUiState.Matched -> {
+                                val coverPath = placeUiState.place.coverPath
+
+                                if (coverPath != null) {
+                                    AsyncImage(
+                                        model = File(
+                                            context.filesDir,
+                                            coverPath
+                                        ),
+                                        contentScale = ContentScale.Crop,
+                                        contentDescription = null,
+                                        modifier = Modifier
+                                            .matchParentSize()
+                                    )
+                                } else {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_no_image),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+
+                            is CameraPlaceUiState.New -> Icon(
+                                painter = painterResource(R.drawable.ic_new_location),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+
+                            is CameraPlaceUiState.Unresolved, CameraPlaceUiState.NoLocation -> Icon(
+                                painter = painterResource(R.drawable.ic_no_location),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+
+                    if (placeUiState is CameraPlaceUiState.Matched) {
+                        val density = LocalDensity.current
+
+                        CompositionLocalProvider(
+                            LocalDensity provides Density(
+                                density = density.density,
+                                fontScale = 1f
+                            )
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    // a bit less than half: the badge overlaps the corner more than it sticks out
+                                    .graphicsLayer {
+                                        translationX = size.width / 3f
+                                        translationY = size.height / 3f
+                                    }
+                                    .clip(CircleShape)
+                                    .defaultMinSize(minHeight = 20.dp, minWidth = 20.dp)
+                                    .background(MaterialTheme.colorScheme.onBackground)
+                            ) {
+                                val formattedCount =
+                                    if (placeUiState.place.photoCount < 100) "${placeUiState.place.photoCount}"
+                                    else "99+"
+
+                                Text(
+                                    text = formattedCount,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.background,
+                                    maxLines = 1,
+                                    modifier = Modifier.padding(
+                                        vertical = 2.dp,
+                                        horizontal = 4.dp
+                                    ),
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -564,6 +677,84 @@ private fun CameraContentGrantedStatePreview() {
         CameraContent(
             uiState = CameraUiState.Working,
             placeUiState = CameraPlaceUiState.NoLocation,
+            onErrorDismiss = {},
+            permissionState = CameraPermissionState.Granted,
+            flashState = FlashState.On,
+            isGridVisible = false,
+            onPermissionRequest = {},
+            onOpenSettings = {},
+            onFlashChange = {},
+            onGridToggle = {},
+            onBack = {},
+            onCameraFlip = {},
+            onShutterClick = {},
+            cameraPreview = {},
+            controlsRotation = 0f,
+            showShutterOverlay = false,
+        )
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun CameraContentMatchedStatePreview() {
+    GeoGalleryTheme {
+        CameraContent(
+            uiState = CameraUiState.Idle,
+            placeUiState = CameraPlaceUiState.Matched(
+                place = cameraPlaceMock(photoCount = 12),
+                accuracyMeters = 9,
+            ),
+            onErrorDismiss = {},
+            permissionState = CameraPermissionState.Granted,
+            flashState = FlashState.On,
+            isGridVisible = false,
+            onPermissionRequest = {},
+            onOpenSettings = {},
+            onFlashChange = {},
+            onGridToggle = {},
+            onBack = {},
+            onCameraFlip = {},
+            onShutterClick = {},
+            cameraPreview = {},
+            controlsRotation = 0f,
+            showShutterOverlay = false,
+        )
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun CameraContentNewPlaceStatePreview() {
+    GeoGalleryTheme {
+        CameraContent(
+            uiState = CameraUiState.Idle,
+            placeUiState = CameraPlaceUiState.New(accuracyMeters = 12),
+            onErrorDismiss = {},
+            permissionState = CameraPermissionState.Granted,
+            flashState = FlashState.On,
+            isGridVisible = false,
+            onPermissionRequest = {},
+            onOpenSettings = {},
+            onFlashChange = {},
+            onGridToggle = {},
+            onBack = {},
+            onCameraFlip = {},
+            onShutterClick = {},
+            cameraPreview = {},
+            controlsRotation = 0f,
+            showShutterOverlay = false,
+        )
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun CameraContentUnresolvedStatePreview() {
+    GeoGalleryTheme {
+        CameraContent(
+            uiState = CameraUiState.Idle,
+            placeUiState = CameraPlaceUiState.Unresolved(accuracyMeters = 45),
             onErrorDismiss = {},
             permissionState = CameraPermissionState.Granted,
             flashState = FlashState.On,
@@ -742,6 +933,191 @@ private fun CurrentPlacePillLongNamePreview() {
                 accuracy = 45,
                 isLive = true,
                 modifier = Modifier.padding(16.dp),
+            )
+        }
+    }
+}
+
+private fun cameraPlaceMock(
+    name: String? = "Kazan Kremlin",
+    photoCount: Int = 12,
+    coverPath: String? = null,
+) = UiCameraPlace(
+    id = "place-1",
+    name = name,
+    createdAt = Instant.parse("2026-05-12T10:15:30Z"),
+    photoCount = photoCount,
+    coverPath = coverPath,
+)
+
+@PreviewLightDark
+@Composable
+private fun CameraBottomBarMatchedPreview() {
+    GeoGalleryTheme {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            CameraBottomBar(
+                placeUiState = CameraPlaceUiState.Matched(
+                    place = cameraPlaceMock(photoCount = 12),
+                    accuracyMeters = 9,
+                ),
+                onTargetPlaceClick = {},
+                onShutterClick = {},
+                onFlipClick = {},
+                controlsRotation = 0f,
+                isButtonsDisabled = false,
+                modifier = Modifier.padding(vertical = 16.dp),
+            )
+        }
+    }
+}
+
+/**
+ * the cover itself isn't loaded in previews (there's no such file), so this checks
+ * the badge placement over an empty thumbnail
+ */
+@PreviewLightDark
+@Composable
+private fun CameraBottomBarMatchedWithCoverPreview() {
+    GeoGalleryTheme {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            CameraBottomBar(
+                placeUiState = CameraPlaceUiState.Matched(
+                    place = cameraPlaceMock(
+                        name = "Bolshaya Sadovaya street 12, courtyard of an apartment building",
+                        photoCount = 128,
+                        coverPath = "photos/kremlin.jpg",
+                    ),
+                    accuracyMeters = 9,
+                ),
+                onTargetPlaceClick = {},
+                onShutterClick = {},
+                onFlipClick = {},
+                controlsRotation = 0f,
+                isButtonsDisabled = false,
+                modifier = Modifier.padding(vertical = 16.dp),
+            )
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun CameraBottomBarMatchedDisabledPreview() {
+    GeoGalleryTheme {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            CameraBottomBar(
+                placeUiState = CameraPlaceUiState.Matched(
+                    place = cameraPlaceMock(),
+                    accuracyMeters = 9,
+                ),
+                onTargetPlaceClick = {},
+                onShutterClick = {},
+                onFlipClick = {},
+                controlsRotation = 0f,
+                isButtonsDisabled = true,
+                modifier = Modifier.padding(vertical = 16.dp),
+            )
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun CameraBottomBarNewPlacePreview() {
+    GeoGalleryTheme {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            CameraBottomBar(
+                placeUiState = CameraPlaceUiState.New(accuracyMeters = 12),
+                onTargetPlaceClick = {},
+                onShutterClick = {},
+                onFlipClick = {},
+                controlsRotation = 0f,
+                isButtonsDisabled = false,
+                modifier = Modifier.padding(vertical = 16.dp),
+            )
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun CameraBottomBarUnresolvedPreview() {
+    GeoGalleryTheme {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            CameraBottomBar(
+                placeUiState = CameraPlaceUiState.Unresolved(accuracyMeters = 45),
+                onTargetPlaceClick = {},
+                onShutterClick = {},
+                onFlipClick = {},
+                controlsRotation = 0f,
+                isButtonsDisabled = false,
+                modifier = Modifier.padding(vertical = 16.dp),
+            )
+        }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun CameraBottomBarNoLocationPreview() {
+    GeoGalleryTheme {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            CameraBottomBar(
+                placeUiState = CameraPlaceUiState.NoLocation,
+                onTargetPlaceClick = {},
+                onShutterClick = {},
+                onFlipClick = {},
+                controlsRotation = 0f,
+                isButtonsDisabled = false,
+                modifier = Modifier.padding(vertical = 16.dp),
+            )
+        }
+    }
+}
+
+/**
+ * stress state: landscape controls rotation
+ */
+@Preview
+@Composable
+private fun CameraBottomBarRotatedPreview() {
+    GeoGalleryTheme {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            CameraBottomBar(
+                placeUiState = CameraPlaceUiState.Matched(
+                    place = cameraPlaceMock(),
+                    accuracyMeters = 9,
+                ),
+                onTargetPlaceClick = {},
+                onShutterClick = {},
+                onFlipClick = {},
+                controlsRotation = 90f,
+                isButtonsDisabled = false,
+                modifier = Modifier.padding(vertical = 16.dp),
+            )
+        }
+    }
+}
+
+/**
+ * stress state: large font scale — the badge must not break the 54 dp thumbnail
+ */
+@Preview(fontScale = 2f)
+@Composable
+private fun CameraBottomBarLargeFontPreview() {
+    GeoGalleryTheme {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            CameraBottomBar(
+                placeUiState = CameraPlaceUiState.Matched(
+                    place = cameraPlaceMock(photoCount = 128),
+                    accuracyMeters = 9,
+                ),
+                onTargetPlaceClick = {},
+                onShutterClick = {},
+                onFlipClick = {},
+                controlsRotation = 0f,
+                isButtonsDisabled = false,
+                modifier = Modifier.padding(vertical = 16.dp),
             )
         }
     }
