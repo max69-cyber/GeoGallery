@@ -65,6 +65,8 @@ class PlacesListViewModelTest {
 
             repository.setPlaces(updatedPlaces)
             assertEquals(PlacesListUiState.Success(updatedPlaces), awaitItem())
+
+            cancelAndIgnoreRemainingEvents()
         }
     }
 
@@ -78,6 +80,8 @@ class PlacesListViewModelTest {
         viewModel.uiState.test {
             awaitItem()
             assertEquals(PlacesListUiState.Error, awaitItem())
+
+            cancelAndIgnoreRemainingEvents()
         }
     }
 }

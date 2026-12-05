@@ -145,6 +145,8 @@ class PlaceDaoTest {
 
             photoDao.insert(deletedPhoto)
             assertEquals(secondSummaryList, awaitItem())
+
+            cancelAndIgnoreRemainingEvents()
         }
     }
 
