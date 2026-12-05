@@ -20,7 +20,7 @@ internal object DatabaseModule {
             context = context,
             klass = GeoGalleryDatabase::class.java,
             name = "geogallery.db",
-        ).build()
+        ).addMigrations(GeoGalleryDatabase.MIGRATION_1_2).build()
 
     @Provides
     @Singleton

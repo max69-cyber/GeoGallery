@@ -18,7 +18,10 @@ import com.rayxaus.geogallery.domain.photo.model.PhotoCaptionSource
             childColumns = ["place_id"],
         ),
     ],
-    indices = [Index(value = ["place_id"])],
+    indices = [
+        Index(value = ["created_at"]),
+        Index(value = ["place_id", "created_at"])
+    ],
 )
 data class PhotoEntity(
     @PrimaryKey
