@@ -1,15 +1,13 @@
 package com.rayxaus.geogallery.ui.photo.list
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
-import com.rayxaus.geogallery.ui.navigation.MainTab
 
 @Composable
 internal fun PhotosListScreen(
-    activeTab: MainTab,
-    onTabSelected: (target: MainTab) -> Unit,
+    contentPadding: PaddingValues,
 ) {
     PhotosListContent(
-        activeTab = activeTab,
-        onTabSelected = onTabSelected,
+        contentPadding = contentPadding,
     )
 }

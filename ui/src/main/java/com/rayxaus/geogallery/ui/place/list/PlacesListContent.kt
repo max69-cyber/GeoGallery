@@ -1,6 +1,5 @@
 package com.rayxaus.geogallery.ui.place.list
 
-import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -43,10 +42,7 @@ import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.rayxaus.geogallery.ui.R
-import com.rayxaus.geogallery.ui.components.BottomBarOrientation
 import com.rayxaus.geogallery.ui.components.DotRingLoadingIndicator
-import com.rayxaus.geogallery.ui.components.NavigationBar
-import com.rayxaus.geogallery.ui.navigation.MainTab
 import com.rayxaus.geogallery.ui.place.getPlaceDisplayName
 import com.rayxaus.geogallery.ui.theme.GeoGalleryTheme
 import java.io.File
@@ -56,9 +52,7 @@ import java.io.File
 @Composable
 internal fun PlacesListContent(
     uiState: PlacesListUiState,
-    activeTab: MainTab,
-    onTabSelected: (target: MainTab) -> Unit,
-    onCameraClick: () -> Unit,
+    contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -66,213 +60,200 @@ internal fun PlacesListContent(
 
     val locale = LocalConfiguration.current.locales[0]
     val context = LocalContext.current
-    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-    Row(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = "places",
-                            style = MaterialTheme.typography.headlineLarge,
-                        )
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background,
-                        scrolledContainerColor = Color.Transparent,
-                    ),
-                    scrollBehavior = scrollBehavior,
-                )
-            },
-            bottomBar = {
-                if (!isLandscape) {
-                    NavigationBar(
-                        activeTab = activeTab,
-                        onTabSelected = onTabSelected,
-                        onCameraClick = onCameraClick,
-                        orientation = BottomBarOrientation.Horizontal,
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = "places",
+                        style = MaterialTheme.typography.headlineLarge,
                     )
-                }
-            },
-            modifier = Modifier
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
-                .weight(1f),
-        ) { innerPadding ->
-            when (uiState) {
-                PlacesListUiState.Error -> {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .padding(innerPadding)
-                            .fillMaxSize()
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = Color.Transparent,
+                ),
+                scrollBehavior = scrollBehavior,
+            )
+        },
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection)
+    ) { innerPadding ->
+        val screenPaddings = PaddingValues(
+            top = innerPadding.calculateTopPadding(),
+            start = contentPadding.calculateStartPadding(layoutDirection),
+            bottom = contentPadding.calculateBottomPadding(),
+            end = contentPadding.calculateEndPadding(layoutDirection),
+        )
+
+        when (uiState) {
+            PlacesListUiState.Error -> {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .padding(screenPaddings)
+                        .fillMaxSize()
+                ) {
+                    Column(
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Column(
-                            verticalArrangement = Arrangement.Center,
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Text(
-                                text = "error",
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                            Text(
-                                text = "couldn't load places",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onBackground,
-                            )
-                        }
+                        Text(
+                            text = "error",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        Text(
+                            text = "couldn't load places",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
                     }
                 }
+            }
 
-                PlacesListUiState.Loading -> {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .padding(innerPadding)
-                            .fillMaxSize()
+            PlacesListUiState.Loading -> {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .padding(screenPaddings)
+                        .fillMaxSize()
+                ) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            DotRingLoadingIndicator()
-                            Text(
-                                text = "loading..",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onBackground,
-                            )
-                        }
+                        DotRingLoadingIndicator()
+                        Text(
+                            text = "loading..",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
                     }
                 }
+            }
 
-                is PlacesListUiState.Success -> {
-                    when (uiState.places.size) {
-                        0 -> {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .padding(innerPadding)
-                                    .fillMaxSize()
+            is PlacesListUiState.Success -> {
+                when (uiState.places.size) {
+                    0 -> {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .padding(screenPaddings)
+                                .fillMaxSize()
+                        ) {
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(16.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
-                                Column(
-                                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_location_splash),
-                                        contentDescription = "No places",
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(72.dp)
-                                    )
-                                    Text(
-                                        text = "no places yet",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = MaterialTheme.colorScheme.onBackground,
-                                    )
-                                }
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_location_splash),
+                                    contentDescription = "No places",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(72.dp)
+                                )
+                                Text(
+                                    text = "no places yet",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                )
                             }
                         }
+                    }
 
-                        else -> {
-                            LazyColumn(
-                                contentPadding = PaddingValues(
-                                    top = innerPadding.calculateTopPadding(),
-                                    start = innerPadding.calculateStartPadding(layoutDirection) + 16.dp,
-                                    end = if (isLandscape) 0.dp
-                                    else innerPadding.calculateEndPadding(layoutDirection) + 16.dp,
-                                    bottom = innerPadding.calculateBottomPadding()
-                                ),
-                                verticalArrangement = Arrangement.spacedBy(16.dp),
-                                modifier = Modifier.fillMaxSize()
-                            ) {
-                                item {
-                                    Text(
-                                        text = "${uiState.places.size} places in archive",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
+                    else -> {
+                        LazyColumn(
+                            contentPadding = PaddingValues(
+                                top = screenPaddings.calculateTopPadding(),
+                                start = screenPaddings.calculateStartPadding(layoutDirection) + 16.dp,
+                                end = screenPaddings.calculateEndPadding(layoutDirection) + 16.dp,
+                                bottom = screenPaddings.calculateBottomPadding()
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            item {
+                                Text(
+                                    text = "${uiState.places.size} places in archive",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
 
-                                items(
-                                    items = uiState.places,
-                                    key = { summary -> summary.place.id }) { summary ->
-                                    OutlinedCard(
-                                        onClick = {},
-                                        colors = CardDefaults.outlinedCardColors(
-                                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                                        ),
-                                        border = BorderStroke(
-                                            width = 1.dp,
-                                            color = MaterialTheme.colorScheme.outlineVariant
-                                        ),
-                                        modifier = Modifier.fillMaxWidth()
+                            items(
+                                items = uiState.places,
+                                key = { summary -> summary.place.id }) { summary ->
+                                OutlinedCard(
+                                    onClick = {},
+                                    colors = CardDefaults.outlinedCardColors(
+                                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                                    ),
+                                    border = BorderStroke(
+                                        width = 1.dp,
+                                        color = MaterialTheme.colorScheme.outlineVariant
+                                    ),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(14.dp)
                                     ) {
-                                        Row(
-                                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
+                                        Box(
+                                            contentAlignment = Alignment.Center,
                                             modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(14.dp)
+                                                .size(100.dp)
+                                                .clip(RoundedCornerShape(14.dp))
+                                                .background(MaterialTheme.colorScheme.surfaceVariant)
                                         ) {
-                                            Box(
-                                                contentAlignment = Alignment.Center,
-                                                modifier = Modifier
-                                                    .size(100.dp)
-                                                    .clip(RoundedCornerShape(14.dp))
-                                                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                                            ) {
-                                                val coverPath = summary.coverPath
-                                                if (coverPath != null) {
-                                                    AsyncImage(
-                                                        model = File(
-                                                            context.filesDir,
-                                                            coverPath
-                                                        ),
-                                                        contentScale = ContentScale.Crop,
-                                                        contentDescription = null,
-                                                        modifier = Modifier.matchParentSize(),
-                                                    )
-                                                } else {
-                                                    Icon(
-                                                        painter = painterResource(R.drawable.ic_no_image),
-                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                        contentDescription = "No image"
-                                                    )
-                                                }
-                                            }
-                                            Column(
-                                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                                                modifier = Modifier.weight(1f)
-                                            ) {
-                                                Text(
-                                                    text = getPlaceDisplayName(
-                                                        name = summary.place.name,
-                                                        createdAt = summary.place.createdAt,
-                                                        locale = locale,
+                                            val coverPath = summary.coverPath
+                                            if (coverPath != null) {
+                                                AsyncImage(
+                                                    model = File(
+                                                        context.filesDir,
+                                                        coverPath
                                                     ),
-                                                    style = MaterialTheme.typography.titleMedium,
-                                                    maxLines = 2,
-                                                    overflow = TextOverflow.Ellipsis
+                                                    contentScale = ContentScale.Crop,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.matchParentSize(),
                                                 )
-                                                Text(
-                                                    text = "${summary.photoCount} photos",
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    maxLines = 1,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            } else {
+                                                Icon(
+                                                    painter = painterResource(R.drawable.ic_no_image),
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    contentDescription = "No image"
                                                 )
                                             }
-                                            Icon(
-                                                painter = painterResource(R.drawable.ic_chevron_right),
-                                                contentDescription = "To place",
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(16.dp)
+                                        }
+                                        Column(
+                                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Text(
+                                                text = getPlaceDisplayName(
+                                                    name = summary.place.name,
+                                                    createdAt = summary.place.createdAt,
+                                                    locale = locale,
+                                                ),
+                                                style = MaterialTheme.typography.titleMedium,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = "${summary.photoCount} photos",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                maxLines = 1,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_chevron_right),
+                                            contentDescription = "To place",
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(16.dp)
+                                        )
                                     }
                                 }
                             }
@@ -280,14 +261,6 @@ internal fun PlacesListContent(
                     }
                 }
             }
-        }
-        if (isLandscape) {
-            NavigationBar(
-                activeTab = activeTab,
-                onTabSelected = onTabSelected,
-                onCameraClick = onCameraClick,
-                orientation = BottomBarOrientation.Vertical
-            )
         }
     }
 }
@@ -299,9 +272,7 @@ private fun PlacesListContentSuccessPreview() {
     GeoGalleryTheme {
         PlacesListContent(
             uiState = PlacesListUiState.Success(manyPlacesMock),
-            activeTab = MainTab.Places,
-            onTabSelected = {},
-            onCameraClick = {},
+            contentPadding = PaddingValues(0.dp),
         )
     }
 }
@@ -312,9 +283,7 @@ private fun PlacesListContentSuccessEmptyListPreview() {
     GeoGalleryTheme {
         PlacesListContent(
             uiState = PlacesListUiState.Success(emptyList()),
-            activeTab = MainTab.Places,
-            onTabSelected = {},
-            onCameraClick = {},
+            contentPadding = PaddingValues(0.dp),
         )
     }
 }
@@ -325,9 +294,7 @@ private fun PlacesListContentErrorPreview() {
     GeoGalleryTheme {
         PlacesListContent(
             uiState = PlacesListUiState.Error,
-            activeTab = MainTab.Places,
-            onTabSelected = {},
-            onCameraClick = {},
+            contentPadding = PaddingValues(0.dp),
         )
     }
 }
@@ -338,9 +305,7 @@ private fun PlacesListContentLoadingPreview() {
     GeoGalleryTheme {
         PlacesListContent(
             uiState = PlacesListUiState.Loading,
-            activeTab = MainTab.Places,
-            onTabSelected = {},
-            onCameraClick = {},
+            contentPadding = PaddingValues(0.dp),
         )
     }
 }
