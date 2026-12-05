@@ -5,11 +5,13 @@ import android.database.sqlite.SQLiteConstraintException
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.cash.turbine.test
 import com.rayxaus.geogallery.data.common.GeoGalleryDatabase
 import com.rayxaus.geogallery.data.place.local.PlaceDao
 import com.rayxaus.geogallery.data.place.local.PlaceEntity
 import com.rayxaus.geogallery.domain.common.model.SyncStatus
 import com.rayxaus.geogallery.domain.photo.model.PhotoCaptionSource
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -128,5 +130,62 @@ class PhotoDaoTest {
 
         val result = photoDao.getById(photoWithNotExistingPlace.id)
         assertNull(result)
+    }
+
+    @Test
+    fun observeAll_emitsNewListWhenPhotoIsAdded() = runTest {
+        photoDao.observeAll().test {
+            assertEquals(emptyList<PhotoEntity>(), awaitItem())
+
+            val firstPhoto = photo(id = "first-photo", createdAt = 100)
+            photoDao.insert(firstPhoto)
+            assertEquals(listOf(firstPhoto), awaitItem())
+
+            val secondPhoto = photo(id = "second-photo", createdAt = 200)
+            photoDao.insert(secondPhoto)
+            assertEquals(listOf(secondPhoto, firstPhoto), awaitItem())
+
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun observeAll_sortsByCreatedAtDescendingThenById() = runTest {
+        val oldPhoto = photo(id = "old-photo", createdAt = 100)
+        val firstTiePhoto = photo(id = "a-tie-photo", createdAt = 200)
+        val secondTiePhoto = photo(id = "b-tie-photo", createdAt = 200)
+        val newestPhoto = photo(id = "newest-photo", createdAt = 300)
+
+        photoDao.insert(oldPhoto)
+        photoDao.insert(secondTiePhoto)
+        photoDao.insert(firstTiePhoto)
+        photoDao.insert(newestPhoto)
+
+        val result = photoDao.observeAll().first()
+
+        assertEquals(
+            listOf("newest-photo", "a-tie-photo", "b-tie-photo", "old-photo"),
+            result.map { it.id },
+        )
+    }
+
+    @Test
+    fun observeAll_ignoresDeletedPhotos() = runTest {
+        val livePhoto = photo(id = "live-photo", createdAt = 100)
+        val deletedPhoto = photo(id = "deleted-photo", createdAt = 200, deletedAt = 250)
+
+        photoDao.insert(livePhoto)
+        photoDao.insert(deletedPhoto)
+
+        val result = photoDao.observeAll().first()
+
+        assertEquals(listOf(livePhoto), result)
+    }
+
+    @Test
+    fun observeAll_returnsEmptyListWhenThereAreNoPhotos() = runTest {
+        val result = photoDao.observeAll().first()
+
+        assertEquals(emptyList<PhotoEntity>(), result)
     }
 }
