@@ -12,14 +12,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -156,42 +155,55 @@ internal fun PhotosListContent(
                     }
 
                     else -> {
-                        Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = MaterialTheme.colorScheme.background,
+                        LazyVerticalGrid(
+                            columns = GridCells.Adaptive(100.dp),
+                            contentPadding = composedPaddings,
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
                             modifier = Modifier.fillMaxSize()
                         ) {
-                            LazyVerticalGrid(
-                                columns = GridCells.Adaptive(100.dp),
-                                contentPadding = composedPaddings,
-                                verticalArrangement = Arrangement.spacedBy(2.dp),
-                                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                modifier = Modifier.fillMaxSize()
+                            item(
+                                span = {
+                                    GridItemSpan(maxLineSpan)
+                                },
                             ) {
-                                items(
-                                    items = uiState.photos,
-                                    key = { it.id }
-                                ) { photo ->
-                                    Box(
-                                        contentAlignment = Alignment.Center,
-                                        modifier = Modifier
-                                            .aspectRatio(1f)
-                                            .fillMaxSize()
-                                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                                    ) {
-                                        AsyncImage(
-                                            model = File(
-                                                context.filesDir,
-                                                photo.localPath
-                                            ),
-                                            contentScale = ContentScale.Crop,
-                                            contentDescription = null,
-                                            modifier = Modifier.matchParentSize()
-                                        )
-                                    }
+                                Text(
+                                    text = "${uiState.photos.size} photos in archive",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(
+                                        top = 0.dp,
+                                        start = 16.dp,
+                                        bottom = 16.dp,
+                                        end = 16.dp,
+                                    )
+                                )
+                            }
+
+                            items(
+                                items = uiState.photos,
+                                key = { it.id }
+                            ) { photo ->
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .aspectRatio(1f)
+                                        .fillMaxSize()
+                                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                                ) {
+                                    AsyncImage(
+                                        model = File(
+                                            context.filesDir,
+                                            photo.localPath
+                                        ),
+                                        contentScale = ContentScale.Crop,
+                                        contentDescription = null,
+                                        modifier = Modifier.matchParentSize()
+                                    )
                                 }
                             }
                         }
+
                     }
                 }
             }
