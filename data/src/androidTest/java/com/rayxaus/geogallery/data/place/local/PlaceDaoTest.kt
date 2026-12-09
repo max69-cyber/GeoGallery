@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -174,5 +175,96 @@ class PlaceDaoTest {
 
         val result = placeDao.observeAll().first()
         assertEquals(sortedList, result)
+    }
+
+    @Test
+    fun observeById_returnsPlaceWithLivePhotoCountAndNewestCover() = runTest {
+        placeDao.insert(testPlaceEntity)
+
+        val olderPhoto = photo(
+            id = "older-photo",
+            localPath = "root/older-photo.jpg",
+            placeId = testPlaceEntity.id,
+            createdAt = 100,
+        )
+        val newerPhoto = photo(
+            id = "newer-photo",
+            localPath = "root/newer-photo.jpg",
+            placeId = testPlaceEntity.id,
+            createdAt = 200,
+        )
+        val deletedPhoto = photo(
+            id = "deleted-photo",
+            localPath = "root/deleted-photo.jpg",
+            placeId = testPlaceEntity.id,
+            createdAt = 300,
+            deletedAt = 400,
+        )
+
+        photoDao.insert(olderPhoto)
+        photoDao.insert(newerPhoto)
+        photoDao.insert(deletedPhoto)
+
+        val result = placeDao.observeById(testPlaceEntity.id).first()
+
+        assertEquals(
+            PlaceSummaryRow(
+                place = testPlaceEntity,
+                photoCount = 2,
+                coverPath = newerPhoto.localPath,
+            ),
+            result,
+        )
+    }
+
+    @Test
+    fun observeById_returnsNullForDeletedPlace() = runTest {
+        val deletedPlace = testPlaceEntity.copy(id = "deleted-place", deletedAt = 1000)
+        placeDao.insert(deletedPlace)
+
+        val result = placeDao.observeById(deletedPlace.id).first()
+
+        assertNull(result)
+    }
+
+    @Test
+    fun rename_updatesNameAndUpdatedAt() = runTest {
+        placeDao.insert(testPlaceEntity)
+
+        placeDao.rename(id = testPlaceEntity.id, name = "Renamed place", updatedAt = 5000)
+
+        assertEquals(
+            testPlaceEntity.copy(name = "Renamed place", updatedAt = 5000),
+            placeDao.getList().single(),
+        )
+    }
+
+    @Test
+    fun rename_canResetNameToNull() = runTest {
+        val namedPlace = testPlaceEntity.copy(name = "Named place")
+        placeDao.insert(namedPlace)
+
+        placeDao.rename(id = namedPlace.id, name = null, updatedAt = 6000)
+
+        assertEquals(
+            namedPlace.copy(name = null, updatedAt = 6000),
+            placeDao.getList().single(),
+        )
+    }
+
+    @Test
+    fun rename_doesNotTouchDeletedPlace() = runTest {
+        val deletedPlace = testPlaceEntity.copy(
+            id = "deleted-place",
+            name = "Old name",
+            updatedAt = 100,
+            deletedAt = 1000,
+        )
+        placeDao.insert(deletedPlace)
+
+        placeDao.rename(id = deletedPlace.id, name = "New name", updatedAt = 9999)
+
+        // getList/observeAll filter tombstones out, so read the row directly
+        assertEquals(deletedPlace, placeDao.getById(deletedPlace.id))
     }
 }

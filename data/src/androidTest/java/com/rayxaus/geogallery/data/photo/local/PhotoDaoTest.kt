@@ -188,4 +188,76 @@ class PhotoDaoTest {
 
         assertEquals(emptyList<PhotoEntity>(), result)
     }
+
+    @Test
+    fun observeByPlace_returnsOnlyLivePhotosOfThatPlace() = runTest {
+        val otherPlace = testPlaceEntity.copy(id = "other-place")
+        placeDao.insert(testPlaceEntity)
+        placeDao.insert(otherPlace)
+
+        val olderPhoto = photo(
+            id = "older-photo",
+            localPath = "root/older-photo.jpg",
+            placeId = testPlaceEntity.id,
+            createdAt = 100,
+        )
+        val newerPhoto = photo(
+            id = "newer-photo",
+            localPath = "root/newer-photo.jpg",
+            placeId = testPlaceEntity.id,
+            createdAt = 200,
+        )
+        val foreignPhoto = photo(
+            id = "foreign-photo",
+            localPath = "root/foreign-photo.jpg",
+            placeId = otherPlace.id,
+            createdAt = 300,
+        )
+        val deletedPhoto = photo(
+            id = "deleted-photo",
+            localPath = "root/deleted-place-photo.jpg",
+            placeId = testPlaceEntity.id,
+            createdAt = 400,
+            deletedAt = 500,
+        )
+
+        photoDao.insert(olderPhoto)
+        photoDao.insert(newerPhoto)
+        photoDao.insert(foreignPhoto)
+        photoDao.insert(deletedPhoto)
+
+        val result = photoDao.observeByPlace(testPlaceEntity.id).first()
+
+        assertEquals(listOf(newerPhoto, olderPhoto), result)
+    }
+
+    @Test
+    fun observeByPlace_ordersByCreatedAtDescendingThenById() = runTest {
+        placeDao.insert(testPlaceEntity)
+
+        val firstTiePhoto = photo(id = "a-tie-photo", placeId = testPlaceEntity.id, createdAt = 200)
+        val secondTiePhoto =
+            photo(id = "b-tie-photo", placeId = testPlaceEntity.id, createdAt = 200)
+        val newestPhoto = photo(id = "newest-photo", placeId = testPlaceEntity.id, createdAt = 300)
+
+        photoDao.insert(secondTiePhoto)
+        photoDao.insert(newestPhoto)
+        photoDao.insert(firstTiePhoto)
+
+        val result = photoDao.observeByPlace(testPlaceEntity.id).first()
+
+        assertEquals(
+            listOf("newest-photo", "a-tie-photo", "b-tie-photo"),
+            result.map { it.id },
+        )
+    }
+
+    @Test
+    fun observeByPlace_returnsEmptyListForPlaceWithoutPhotos() = runTest {
+        placeDao.insert(testPlaceEntity)
+
+        val result = photoDao.observeByPlace(testPlaceEntity.id).first()
+
+        assertEquals(emptyList<PhotoEntity>(), result)
+    }
 }

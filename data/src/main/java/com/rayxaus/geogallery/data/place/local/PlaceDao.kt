@@ -55,6 +55,10 @@ interface PlaceDao {
     @Query("SELECT * FROM places WHERE deleted_at IS NULL")
     suspend fun getList(): List<PlaceEntity>
 
+    /** includes tombstoned places (`deleted_at != null`) */
+    @Query("SELECT * FROM places WHERE id = :id")
+    suspend fun getById(id: String): PlaceEntity?
+
     @Insert
     suspend fun insert(place: PlaceEntity)
 
