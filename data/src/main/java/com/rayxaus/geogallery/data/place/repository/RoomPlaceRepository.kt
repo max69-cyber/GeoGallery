@@ -9,6 +9,7 @@ import com.rayxaus.geogallery.domain.place.model.PlaceSummary
 import com.rayxaus.geogallery.domain.place.repository.PlaceRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.time.Instant
 import javax.inject.Inject
 
 class RoomPlaceRepository @Inject constructor(private val placeDao: PlaceDao) : PlaceRepository {
@@ -17,7 +18,18 @@ class RoomPlaceRepository @Inject constructor(private val placeDao: PlaceDao) : 
             summaryRows.map { summaryRow -> summaryRow.toPlaceSummary() }
         }
 
+    override fun observePlaceSummary(placeId: String): Flow<PlaceSummary?> =
+        placeDao.observeById(placeId).map { it?.toPlaceSummary() }
+
     override suspend fun getPlacesList(): List<Place> = placeDao.getList().map { it.toPlace() }
-    
     override suspend fun addPlace(place: Place) = placeDao.insert(place.toPlaceEntity())
+    override suspend fun renamePlace(
+        placeId: String,
+        name: String?,
+        updatedAt: Instant
+    ) = placeDao.rename(
+        id = placeId,
+        name = name,
+        updatedAt = updatedAt.toEpochMilli(),
+    )
 }

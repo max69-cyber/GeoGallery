@@ -22,6 +22,11 @@ class RoomPhotoRepository @Inject constructor(private val database: GeoGalleryDa
             photos.map { it.toPhoto() }
         }
 
+    override fun observePhotosByPlace(placeId: String): Flow<List<Photo>> =
+        photoDao.observeByPlace(placeId).map { photos ->
+            photos.map { it.toPhoto() }
+        }
+
     override suspend fun add(photo: Photo) = photoDao.insert(photo.toPhotoEntity())
 
     override suspend fun addWithPlace(

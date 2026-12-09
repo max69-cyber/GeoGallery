@@ -30,9 +30,35 @@ interface PlaceDao {
     )
     fun observeAll(): Flow<List<PlaceSummaryRow>>
 
+    @Query(
+        """
+        SELECT 
+            p.*, 
+            (
+                SELECT COUNT(*)
+                FROM photos
+                WHERE place_id = p.id AND deleted_at IS NULL
+            ) AS photoCount,
+            (
+                SELECT local_path 
+                FROM photos 
+                WHERE place_id = p.id AND deleted_at IS NULL 
+                ORDER BY created_at DESC, id 
+                LIMIT 1
+            ) AS coverPath 
+        FROM places AS p 
+        WHERE p.id = :id AND p.deleted_at IS NULL 
+    """
+    )
+    fun observeById(id: String): Flow<PlaceSummaryRow?>
+
     @Query("SELECT * FROM places WHERE deleted_at IS NULL")
     suspend fun getList(): List<PlaceEntity>
 
     @Insert
     suspend fun insert(place: PlaceEntity)
+
+    // TODO: set sync_status = PENDING together with updated_at
+    @Query("UPDATE places SET name = :name, updated_at = :updatedAt WHERE id = :id AND deleted_at IS NULL")
+    suspend fun rename(id: String, name: String?, updatedAt: Long)
 }

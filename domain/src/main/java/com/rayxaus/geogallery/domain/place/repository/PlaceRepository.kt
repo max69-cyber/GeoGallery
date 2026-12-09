@@ -7,7 +7,7 @@ import java.time.Instant
 
 interface PlaceRepository {
     fun observePlaceSummaries(): Flow<List<PlaceSummary>>
-    fun observePlaceSummary(): Flow<PlaceSummary?>
+    fun observePlaceSummary(placeId: String): Flow<PlaceSummary?>
     suspend fun getPlacesList(): List<Place>
     suspend fun addPlace(place: Place)
     suspend fun renamePlace(placeId: String, name: String?, updatedAt: Instant)

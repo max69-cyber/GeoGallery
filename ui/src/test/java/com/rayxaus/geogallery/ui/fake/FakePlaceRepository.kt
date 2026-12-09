@@ -7,7 +7,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import java.time.Instant
 
 class FakePlaceRepository(
     initialPlaces: List<PlaceSummary> = emptyList(),
@@ -24,6 +26,13 @@ class FakePlaceRepository(
         return flow { throw error }
     }
 
+    override fun observePlaceSummary(placeId: String): Flow<PlaceSummary?> {
+        val error = failure ?: return _places.asStateFlow().map { places ->
+            places.firstOrNull { summary -> summary.place.id == placeId }
+        }
+        return flow { throw error }
+    }
+
     override suspend fun getPlacesList(): List<Place> = _places.value.map { it.place }
 
     override suspend fun addPlace(place: Place) = _places.update {
@@ -32,6 +41,15 @@ class FakePlaceRepository(
             photoCount = 0,
             coverPath = null,
         )
+    }
+
+    override suspend fun renamePlace(placeId: String, name: String?, updatedAt: Instant) {
+        _places.update { places ->
+            places.map { summary ->
+                if (summary.place.id != placeId) summary
+                else summary.copy(place = summary.place.copy(name = name, updatedAt = updatedAt))
+            }
+        }
     }
 
     /** updates repo's internal list of places summaries */
