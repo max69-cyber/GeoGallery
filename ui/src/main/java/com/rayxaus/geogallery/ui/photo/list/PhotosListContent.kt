@@ -1,20 +1,14 @@
 package com.rayxaus.geogallery.ui.photo.list
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -27,18 +21,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import com.rayxaus.geogallery.ui.R
 import com.rayxaus.geogallery.ui.components.DotRingLoadingIndicator
+import com.rayxaus.geogallery.ui.components.PhotoGrid
 import com.rayxaus.geogallery.ui.theme.GeoGalleryTheme
-import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,7 +64,7 @@ internal fun PhotosListContent(
         modifier = Modifier
             .nestedScroll(scrollBehavior.nestedScrollConnection)
     ) { innerPaddings ->
-        val composedPaddings = PaddingValues(
+        val screenPaddings = PaddingValues(
             top = innerPaddings.calculateTopPadding(),
             start = contentPadding.calculateStartPadding(layoutDirection),
             bottom = contentPadding.calculateBottomPadding(),
@@ -84,7 +76,7 @@ internal fun PhotosListContent(
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .padding(composedPaddings)
+                        .padding(screenPaddings)
                         .fillMaxSize()
                 ) {
                     Column(
@@ -109,7 +101,7 @@ internal fun PhotosListContent(
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .padding(composedPaddings)
+                        .padding(screenPaddings)
                         .fillMaxSize()
                 ) {
                     Column(
@@ -132,7 +124,7 @@ internal fun PhotosListContent(
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .padding(composedPaddings)
+                                .padding(screenPaddings)
                                 .fillMaxSize()
                         ) {
                             Column(
@@ -155,18 +147,11 @@ internal fun PhotosListContent(
                     }
 
                     else -> {
-                        LazyVerticalGrid(
-                            columns = GridCells.Adaptive(100.dp),
-                            contentPadding = composedPaddings,
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
-                            modifier = Modifier.fillMaxSize()
-                        ) {
-                            item(
-                                span = {
-                                    GridItemSpan(maxLineSpan)
-                                },
-                            ) {
+                        PhotoGrid(
+                            photos = uiState.photos,
+                            filesDir = context.filesDir,
+                            contentPadding = screenPaddings,
+                            topContent = {
                                 Text(
                                     text = "${uiState.photos.size} photos in archive",
                                     style = MaterialTheme.typography.bodyMedium,
@@ -179,31 +164,7 @@ internal fun PhotosListContent(
                                     )
                                 )
                             }
-
-                            items(
-                                items = uiState.photos,
-                                key = { it.id }
-                            ) { photo ->
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .aspectRatio(1f)
-                                        .fillMaxSize()
-                                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                                ) {
-                                    AsyncImage(
-                                        model = File(
-                                            context.filesDir,
-                                            photo.localPath
-                                        ),
-                                        contentScale = ContentScale.Crop,
-                                        contentDescription = null,
-                                        modifier = Modifier.matchParentSize()
-                                    )
-                                }
-                            }
-                        }
-
+                        )
                     }
                 }
             }
