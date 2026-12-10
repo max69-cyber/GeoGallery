@@ -26,26 +26,26 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
+import coil3.annotation.ExperimentalCoilApi
+import coil3.compose.LocalAsyncImagePreviewHandler
 import com.rayxaus.geogallery.ui.R
 import com.rayxaus.geogallery.ui.components.DotRingLoadingIndicator
+import com.rayxaus.geogallery.ui.components.PhotoImage
 import com.rayxaus.geogallery.ui.place.getPlaceDisplayName
+import com.rayxaus.geogallery.ui.previewImageHandler
 import com.rayxaus.geogallery.ui.theme.GeoGalleryTheme
-import java.io.File
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -59,7 +59,6 @@ internal fun PlacesListContent(
     val layoutDirection = LocalLayoutDirection.current
 
     val locale = LocalConfiguration.current.locales[0]
-    val context = LocalContext.current
 
     Scaffold(
         topBar = {
@@ -201,32 +200,14 @@ internal fun PlacesListContent(
                                             .fillMaxWidth()
                                             .padding(14.dp)
                                     ) {
-                                        Box(
-                                            contentAlignment = Alignment.Center,
+                                        PhotoImage(
+                                            relativePath = summary.coverPath,
+                                            contentDescription = null,
                                             modifier = Modifier
                                                 .size(100.dp)
                                                 .clip(RoundedCornerShape(14.dp))
                                                 .background(MaterialTheme.colorScheme.surfaceVariant)
-                                        ) {
-                                            val coverPath = summary.coverPath
-                                            if (coverPath != null) {
-                                                AsyncImage(
-                                                    model = File(
-                                                        context.filesDir,
-                                                        coverPath
-                                                    ),
-                                                    contentScale = ContentScale.Crop,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.matchParentSize(),
-                                                )
-                                            } else {
-                                                Icon(
-                                                    painter = painterResource(R.drawable.ic_no_image),
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    contentDescription = "No image"
-                                                )
-                                            }
-                                        }
+                                        )
                                         Column(
                                             verticalArrangement = Arrangement.spacedBy(4.dp),
                                             modifier = Modifier.weight(1f)
@@ -265,15 +246,17 @@ internal fun PlacesListContent(
     }
 }
 
+@OptIn(ExperimentalCoilApi::class)
 @PreviewLightDark
-@PreviewScreenSizes
 @Composable
 private fun PlacesListContentSuccessPreview() {
     GeoGalleryTheme {
-        PlacesListContent(
-            uiState = PlacesListUiState.Success(manyPlacesMock),
-            contentPadding = PaddingValues(0.dp),
-        )
+        CompositionLocalProvider(LocalAsyncImagePreviewHandler provides previewImageHandler) {
+            PlacesListContent(
+                uiState = PlacesListUiState.Success(manyPlacesMock),
+                contentPadding = PaddingValues(0.dp),
+            )
+        }
     }
 }
 

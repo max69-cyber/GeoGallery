@@ -17,19 +17,24 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import coil3.annotation.ExperimentalCoilApi
+import coil3.compose.LocalAsyncImagePreviewHandler
 import com.rayxaus.geogallery.ui.R
 import com.rayxaus.geogallery.ui.components.DotRingLoadingIndicator
 import com.rayxaus.geogallery.ui.components.PhotoGrid
+import com.rayxaus.geogallery.ui.manyPhotosMock
+import com.rayxaus.geogallery.ui.previewImageHandler
+import com.rayxaus.geogallery.ui.singlePhotoMock
 import com.rayxaus.geogallery.ui.theme.GeoGalleryTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -39,8 +44,6 @@ internal fun PhotosListContent(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
-    val locale = LocalConfiguration.current.locales[0]
     val layoutDirection = LocalLayoutDirection.current
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -61,7 +64,7 @@ internal fun PhotosListContent(
                 scrollBehavior = scrollBehavior,
             )
         },
-        modifier = Modifier
+        modifier = modifier
             .nestedScroll(scrollBehavior.nestedScrollConnection)
     ) { innerPaddings ->
         val screenPaddings = PaddingValues(
@@ -149,13 +152,14 @@ internal fun PhotosListContent(
                     else -> {
                         PhotoGrid(
                             photos = uiState.photos,
-                            filesDir = context.filesDir,
                             contentPadding = screenPaddings,
                             topContent = {
                                 Text(
                                     text = "${uiState.photos.size} photos in archive",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.padding(
                                         top = 0.dp,
                                         start = 16.dp,
@@ -172,25 +176,31 @@ internal fun PhotosListContent(
     }
 }
 
+@OptIn(ExperimentalCoilApi::class)
 @PreviewLightDark
 @Composable
 private fun PhotosListContentSuccessPreview() {
     GeoGalleryTheme {
-        PhotosListContent(
-            uiState = PhotosListUiState.Success(manyPhotosMock),
-            contentPadding = PaddingValues(0.dp),
-        )
+        CompositionLocalProvider(LocalAsyncImagePreviewHandler provides previewImageHandler) {
+            PhotosListContent(
+                uiState = PhotosListUiState.Success(manyPhotosMock),
+                contentPadding = PaddingValues(0.dp),
+            )
+        }
     }
 }
 
+@OptIn(ExperimentalCoilApi::class)
 @PreviewLightDark
 @Composable
 private fun PhotosListContentSuccessSingleItemPreview() {
     GeoGalleryTheme {
-        PhotosListContent(
-            uiState = PhotosListUiState.Success(singlePhotoMock),
-            contentPadding = PaddingValues(0.dp),
-        )
+        CompositionLocalProvider(LocalAsyncImagePreviewHandler provides previewImageHandler) {
+            PhotosListContent(
+                uiState = PhotosListUiState.Success(singlePhotoMock),
+                contentPadding = PaddingValues(0.dp),
+            )
+        }
     }
 }
 

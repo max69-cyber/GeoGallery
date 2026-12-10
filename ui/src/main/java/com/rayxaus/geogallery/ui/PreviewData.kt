@@ -1,11 +1,17 @@
-package com.rayxaus.geogallery.ui.photo.list
+package com.rayxaus.geogallery.ui
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import coil3.ColorImage
+import coil3.annotation.ExperimentalCoilApi
+import coil3.compose.AsyncImagePreviewHandler
 import com.rayxaus.geogallery.domain.common.model.SyncStatus
 import com.rayxaus.geogallery.domain.location.model.GeoPoint
 import com.rayxaus.geogallery.domain.photo.model.Photo
 import com.rayxaus.geogallery.domain.photo.model.PhotoCaption
 import com.rayxaus.geogallery.domain.photo.model.PhotoCaptionSource
 import java.time.Instant
+import kotlin.math.absoluteValue
 
 internal val singlePhotoMock = listOf(
     previewPhoto(
@@ -71,6 +77,20 @@ internal val manyPhotosMock = listOf(
         caption = PhotoCaption("Screenshot from the museum", PhotoCaptionSource.USER),
     ),
 )
+
+/**
+ * returns color image instead of the real file, can be used for previews rendering.
+ * the color is computed from a provided path, so the neighboring images will have the different colors.
+ */
+@OptIn(ExperimentalCoilApi::class)
+internal val previewImageHandler = AsyncImagePreviewHandler { request ->
+    val hue = (request.data.toString().hashCode().absoluteValue % 360).toFloat()
+    ColorImage(
+        color = Color.hsv(hue = hue, saturation = 0.4f, value = 0.85f).toArgb(),
+        width = 300,
+        height = 200,
+    )
+}
 
 private fun previewPhoto(
     id: String,

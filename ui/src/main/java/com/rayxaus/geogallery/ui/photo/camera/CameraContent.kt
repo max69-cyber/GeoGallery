@@ -46,9 +46,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -61,12 +59,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
+import coil3.annotation.ExperimentalCoilApi
+import coil3.compose.LocalAsyncImagePreviewHandler
 import com.rayxaus.geogallery.ui.R
+import com.rayxaus.geogallery.ui.components.PhotoImage
 import com.rayxaus.geogallery.ui.place.getPlaceDisplayName
+import com.rayxaus.geogallery.ui.previewImageHandler
 import com.rayxaus.geogallery.ui.theme.GeoGalleryTheme
 import com.rayxaus.geogallery.ui.theme.Red
-import java.io.File
 import java.time.Instant
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -469,7 +469,6 @@ private fun CameraBottomBar(
     isButtonsDisabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
 
     Row(
@@ -526,26 +525,11 @@ private fun CameraBottomBar(
                     ) {
                         when (placeUiState) {
                             is CameraPlaceUiState.Matched -> {
-                                val coverPath = placeUiState.place.coverPath
-
-                                if (coverPath != null) {
-                                    AsyncImage(
-                                        model = File(
-                                            context.filesDir,
-                                            coverPath
-                                        ),
-                                        contentScale = ContentScale.Crop,
-                                        contentDescription = null,
-                                        modifier = Modifier
-                                            .matchParentSize()
-                                    )
-                                } else {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_no_image),
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
+                                PhotoImage(
+                                    relativePath = placeUiState.place.coverPath,
+                                    contentDescription = null,
+                                    modifier = Modifier.matchParentSize(),
+                                )
                             }
 
                             is CameraPlaceUiState.New -> Icon(
@@ -971,31 +955,30 @@ private fun CameraBottomBarMatchedPreview() {
     }
 }
 
-/**
- * the cover itself isn't loaded in previews (there's no such file), so this checks
- * the badge placement over an empty thumbnail
- */
+@OptIn(ExperimentalCoilApi::class)
 @PreviewLightDark
 @Composable
 private fun CameraBottomBarMatchedWithCoverPreview() {
     GeoGalleryTheme {
-        Surface(color = MaterialTheme.colorScheme.background) {
-            CameraBottomBar(
-                placeUiState = CameraPlaceUiState.Matched(
-                    place = cameraPlaceMock(
-                        name = "Bolshaya Sadovaya street 12, courtyard of an apartment building",
-                        photoCount = 128,
-                        coverPath = "photos/kremlin.jpg",
+        CompositionLocalProvider(LocalAsyncImagePreviewHandler provides previewImageHandler) {
+            Surface(color = MaterialTheme.colorScheme.background) {
+                CameraBottomBar(
+                    placeUiState = CameraPlaceUiState.Matched(
+                        place = cameraPlaceMock(
+                            name = "Bolshaya Sadovaya street 12, courtyard of an apartment building",
+                            photoCount = 128,
+                            coverPath = "photos/kremlin.jpg",
+                        ),
+                        accuracyMeters = 9,
                     ),
-                    accuracyMeters = 9,
-                ),
-                onTargetPlaceClick = {},
-                onShutterClick = {},
-                onFlipClick = {},
-                controlsRotation = 0f,
-                isButtonsDisabled = false,
-                modifier = Modifier.padding(vertical = 16.dp),
-            )
+                    onTargetPlaceClick = {},
+                    onShutterClick = {},
+                    onFlipClick = {},
+                    controlsRotation = 0f,
+                    isButtonsDisabled = false,
+                    modifier = Modifier.padding(vertical = 16.dp),
+                )
+            }
         }
     }
 }
