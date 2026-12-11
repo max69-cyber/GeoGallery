@@ -22,6 +22,7 @@ import com.rayxaus.geogallery.ui.components.NavigationBar
 import com.rayxaus.geogallery.ui.navigation.CameraRoute
 import com.rayxaus.geogallery.ui.navigation.MainTab
 import com.rayxaus.geogallery.ui.navigation.PhotosRoute
+import com.rayxaus.geogallery.ui.navigation.PlaceRoute
 import com.rayxaus.geogallery.ui.navigation.PlacesRoute
 import com.rayxaus.geogallery.ui.photo.camera.CameraScreen
 import com.rayxaus.geogallery.ui.photo.list.PhotosListScreen
@@ -98,6 +99,10 @@ fun GeoGalleryApp() {
                         contentPadding = innerPadding,
                     )
                 }
+                composable<PlaceRoute> {
+
+                }
+
                 composable<PhotosRoute> {
                     PhotosListScreen(
                         contentPadding = innerPadding,
