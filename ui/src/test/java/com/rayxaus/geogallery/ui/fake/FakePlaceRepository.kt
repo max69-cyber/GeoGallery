@@ -18,6 +18,8 @@ class FakePlaceRepository(
      * if it is provided, observe function will throw error instead of returning flow.
      */
     private val failure: Throwable? = null,
+    /** error to be thrown by [renamePlace] */
+    private val renameFailure: Throwable? = null,
 ) : PlaceRepository {
     private val _places = MutableStateFlow<List<PlaceSummary>>(initialPlaces)
 
@@ -44,6 +46,8 @@ class FakePlaceRepository(
     }
 
     override suspend fun renamePlace(placeId: String, name: String?, updatedAt: Instant) {
+        renameFailure?.let { throw it }
+
         _places.update { places ->
             places.map { summary ->
                 if (summary.place.id != placeId) summary
